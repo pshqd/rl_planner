@@ -1,5 +1,5 @@
 from stable_baselines3 import PPO
-from obstacle_env import ObstacleAvoidanceEnv
+from src.obstacle_env import ObstacleAvoidanceEnv
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 import numpy as np

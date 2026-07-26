@@ -9,7 +9,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.callbacks import BaseCallback
 
-from obstacle_env import ObstacleAvoidanceEnv
+from src.obstacle_env import ObstacleAvoidanceEnv
 
 
 class MetricsLogger(BaseCallback):

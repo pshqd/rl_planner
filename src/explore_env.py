@@ -1,5 +1,5 @@
 # python -c "..." или в отдельном файле explore_env.py
-from obstacle_env import ObstacleAvoidanceEnv
+from src.obstacle_env import ObstacleAvoidanceEnv
 import numpy as np
 
 env = ObstacleAvoidanceEnv(seed=42)

@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import heapq
 from stable_baselines3 import PPO
-from obstacle_env import ObstacleAvoidanceEnv
+from src.obstacle_env import ObstacleAvoidanceEnv
 
 N_EVAL_EPISODES = 50
 GRID_RES = 0.25
