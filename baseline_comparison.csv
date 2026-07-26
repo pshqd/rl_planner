@@ -1,0 +1,4 @@
+method,success_rate,mean_path_length,mean_collisions
+PPO,0.08,6.705925102349813,0.62
+Greedy,0.5,3.76578,0.5
+A*,0.22,6.33682603441563,0.54
