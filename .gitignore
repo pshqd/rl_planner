@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# uv
+# uv.lock intentionally tracked — remove this line if you want to ignore it
+
+# Trained models (binary artifacts — regenerate with train_ppo.py)
+*.zip
+*.pt
+*.pth
+
+# Generated outputs (regenerate with evaluate_baselines.py / train_ppo.py)
+*.png
+*.csv
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
