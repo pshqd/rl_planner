@@ -1,17 +1,170 @@
-# RL Collision Avoidance / Path Planning Demo
+# 🤖 RL Collision Avoidance & Path Planning
 
-Демонстрация связки Gymnasium + Stable-Baselines3 PPO с задачей collision avoidance/path planning.
+> Демонстрация интеграции **Gymnasium** + **Stable-Baselines3 PPO** с задачей локального планирования движения и обхода препятствий в 2D.
 
-## Файлы
-- `obstacle_env.py` — 2D-окружение (occupancy-grid-подобное): агент с позицией/скоростью, статичные круглые препятствия, цель.
-- `train_ppo.py` — обучение PPO со стандартными гиперпараметрами SB3, логирование ep_rew_mean/ep_len_mean/approx_kl.
-- `evaluate_baselines.py` — сравнение PPO vs greedy vs A* по success rate / path length / collisions.
-- `training_metrics.csv`, `baseline_comparison.csv` — результаты.
-- `training_curves.png`, `baseline_comparison.png` — графики.
+Проект показывает полный цикл RL-разработки: проектирование среды → reward design → обучение → сравнение с классическими baseline (Greedy, A*).
 
-## Запуск
+---
+
+## 🗂 Структура проекта
+
 ```
-pip install gymnasium stable-baselines3
-python train_ppo.py
-python evaluate_baselines.py
+rl_planner/
+├── src/
+│   ├── obstacle_env.py       # Gymnasium-окружение: физика, reward, observation
+│   ├── train_ppo.py          # Обучение PPO + логирование метрик
+│   ├── evaluate_baselines.py # Сравнение PPO vs Greedy vs A*
+│   ├── explore_env.py        # Интерактивное исследование среды
+│   ├── touch_model.py        # Инференс обученной модели + визуализация траектории
+│   └── main.py               # Точка входа
+├── artifacts/                # Генерируется локально, не в git
+│   ├── ppo_robot_planner.zip # Сохранённая модель (SB3 формат)
+│   ├── training_metrics.csv  # Лог обучения
+│   └── *.png                 # Графики
+├── pyproject.toml
+├── uv.lock
+└── .python-version           # Python 3.12
 ```
+
+---
+
+## 🧩 Задача
+
+Агент — **точечная масса** (point mass) на 2D-арене 10×10 м. Каждый эпизод:
+- Случайно расставляются **6 статичных круглых препятствий**
+- Генерируются случайные **старт** и **цель** (минимум 3 м друг от друга)
+- Агент должен **доехать до цели без столкновений**, минимизируя путь и рывки
+
+Это задача **local motion planning** — именно то, что решают реальные роботы при навигации: глобальный маршрут задан, локальная политика реагирует на препятствия в реальном времени.
+
+---
+
+## ⚙️ Физика агента
+
+Модель — **интегратор второго порядка** (double integrator):
+
+```
+action ∈ [-1, 1]²  →  × max_accel (0.3 м/с²)  →  velocity  →  position
+```
+
+У агента есть инерция: он не может мгновенно остановиться или развернуться.
+
+| Параметр | Значение |
+|---|---|
+| Размер арены | 10 × 10 м |
+| Радиус препятствия | 0.6 м |
+| Радиус агента | 0.2 м |
+| Макс. скорость | 1.0 м/с |
+| Макс. ускорение | 0.3 м/с² |
+| Шаг симуляции dt | 0.1 с |
+| Макс. шагов/эпизод | 300 (= 30 сек) |
+
+---
+
+## 👁 Observation Space
+
+Вектор из **14 чисел**:
+
+```
+[ px, py,           # абсолютная позиция агента
+  vx, vy,           # скорость агента
+  gx-px, gy-py,     # вектор до цели (относительный)
+  o1x, o1y,         # вектор до ближайшего препятствия
+  o2x, o2y,         # ... 2-го
+  o3x, o3y,         # ... 3-го
+  o4x, o4y ]        # ... 4-го (из 6)
+```
+
+Цель и препятствия — **относительные координаты**: политика инвариантна к абсолютному положению в арене, как бортовой сенсор реального робота.
+
+---
+
+## 🏆 Reward Design
+
+| Компонент | Формула | Назначение |
+|---|---|---|
+| Progress | `(prev_dist - dist) × 5.0` | Основной dense-сигнал: двигайся к цели |
+| Goal bonus | `+20.0` | Финальная награда за достижение цели |
+| Collision penalty | `−20.0` | Жёсткий штраф за столкновение (терминальный) |
+| Proximity penalty | `−1.0 × max(0, 0.5 − clearance)` | Safety buffer: не подъезжай вплотную |
+| Jerk penalty | `−0.05 × ‖Δv‖` | Плавность движения, аналог comfort metric |
+| Time penalty | `−0.01` / шаг | Поощряет короткий путь |
+
+---
+
+## 🚀 Быстрый старт
+
+### Установка
+
+```bash
+git clone https://github.com/pshqd/rl_planner
+cd rl_planner
+
+# через uv (рекомендуется)
+uv sync
+
+# или pip
+pip install gymnasium stable-baselines3 matplotlib numpy pandas plotly
+```
+
+### Исследовать среду (без обучения)
+
+```bash
+python src/explore_env.py
+```
+
+Печатает параметры арены и делает 10 случайных шагов — быстрая проверка что среда работает.
+
+### Обучить PPO
+
+```bash
+python src/train_ppo.py
+```
+
+~2–5 минут. Сохраняет `ppo_robot_planner.zip` и `training_metrics.csv` в `artifacts/`.
+
+### Запустить инференс и нарисовать траекторию
+
+```bash
+python src/touch_model.py
+```
+
+Логирует каждый шаг (`pos`, `reward`, `clearance`) и сохраняет `trajectory.png`.
+
+### Сравнить с baseline
+
+```bash
+python src/evaluate_baselines.py
+```
+
+---
+
+## 📊 Результаты (100k timesteps)
+
+### Метрики обучения
+
+`ep_rew_mean` растёт в первые 50k шагов, `approx_kl` стабильно держится в диапазоне 0.007–0.012 — обучение устойчиво, policy update не «срывается».
+
+### Сравнение методов (50 эпизодов)
+
+| Метод | Success rate | Mean path length | Mean collisions |
+|---|---|---|---|
+| PPO (100k steps) | 12% | 6.98 м | 0.56 |
+| Greedy (прямо к цели) | 50% | 3.77 м | 0.50 |
+| A* (occupancy grid 0.25м) | 22% | 6.34 м | 0.54 |
+
+**Почему PPO пока уступает Greedy:** 100k шагов — маленький бюджет для рандомизированной карты (новая конфигурация каждый эпизод). Greedy выигрывает на открытых картах за счёт короткого пути; PPO учится более осторожному поведению, но не успел генерализоваться. A* ограничен дискретизацией сетки и динамикой агента (инерция мешает точно трекать waypoints).
+
+**Что улучшит PPO:**
+- Больше шагов (500k–1M)
+- Curriculum: начать с 2 препятствий, постепенно до 6
+- Усилить proximity penalty или добавить potential-based shaping
+
+---
+
+## 🛠 Технологии
+
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Gymnasium](https://img.shields.io/badge/Gymnasium-1.3.0-green)
+![SB3](https://img.shields.io/badge/Stable--Baselines3-2.9.0-orange)
+![uv](https://img.shields.io/badge/uv-package%20manager-purple)
