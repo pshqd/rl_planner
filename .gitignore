@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Trained models & generated artifacts
+artifacts/
+
+# Generated outputs in root (если вдруг попали)
+*.png
+*.csv
+*.zip
+*.pt
+*.pth
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
