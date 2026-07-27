@@ -1,6 +1,6 @@
-def main():
-    print("Hello from rl-planner!")
-
+from src.train_ppo import train
+from src.evaluate_baselines import evaluate
 
 if __name__ == "__main__":
-    main()
+    train()
+    evaluate()

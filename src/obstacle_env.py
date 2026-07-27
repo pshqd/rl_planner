@@ -20,8 +20,8 @@ class ObstacleAvoidanceEnv(gym.Env):
 
     def __init__(
         self,
-        arena_size: float = 10.0,
-        n_obstacles: int = 6,
+        arena_size: float = 8.0,
+        n_obstacles: int = 2,
         obstacle_radius: float = 0.6,
         agent_radius: float = 0.2,
         max_speed: float = 1.0,
@@ -123,7 +123,7 @@ class ObstacleAvoidanceEnv(gym.Env):
         truncated = self.steps >= self.max_steps
 
         # ---- Reward design ----
-        progress_reward = (self.prev_dist_to_goal - dist_to_goal) * 5.0
+        progress_reward = (self.prev_dist_to_goal - dist_to_goal) * 10.0
         self.prev_dist_to_goal = dist_to_goal
 
         collision_penalty = -20.0 if collided else 0.0

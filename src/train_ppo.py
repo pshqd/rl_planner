@@ -3,6 +3,7 @@ Step 3: train PPO on the obstacle-avoidance environment with standard
 SB3 hyperparameters, and log the three diagnostic curves the task asks for:
 ep_rew_mean, ep_len_mean, approx_kl.
 """
+import argparse
 import numpy as np
 import pandas as pd
 from stable_baselines3 import PPO
@@ -22,8 +23,8 @@ class MetricsLogger(BaseCallback):
 
     def _on_rollout_end(self) -> None:
         buf = self.model.ep_info_buffer
-        ep_rew_mean = float(np.mean([e["r"] for e in buf])) if len(buf) else None
-        ep_len_mean = float(np.mean([e["l"] for e in buf])) if len(buf) else None
+        ep_rew_mean = float(np.mean([e["r"] for e in buf])) if buf else None
+        ep_len_mean = float(np.mean([e["l"] for e in buf])) if buf else None
         approx_kl = self.model.logger.name_to_value.get("train/approx_kl")
         self.rows.append({
             "timesteps": self.num_timesteps,
@@ -33,24 +34,31 @@ class MetricsLogger(BaseCallback):
         })
 
 
-def make_env():
-    return Monitor(ObstacleAvoidanceEnv(seed=None))
+def make_env(n_obstacles: int = 6):
+    return Monitor(ObstacleAvoidanceEnv(n_obstacles=n_obstacles, seed=None))
 
 
 if __name__ == "__main__":
-    env = make_env()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--timesteps", type=int, default=500_000)
+    parser.add_argument("--n-obstacles", type=int, default=6)
+    parser.add_argument("--n-steps", type=int, default=2048)
+    args = parser.parse_args()
+
+    env = make_env(n_obstacles=args.n_obstacles)
+    callback = MetricsLogger()
+
     model = PPO(
         "MlpPolicy",
         env,
-        verbose=0,
-        n_steps=2048,
+        verbose=1,
+        n_steps=args.n_steps,
         batch_size=64,
         learning_rate=3e-4,
         gamma=0.99,
         gae_lambda=0.95,
     )
-    callback = MetricsLogger()
-    model.learn(total_timesteps=100_000, callback=callback)
+    model.learn(total_timesteps=args.timesteps, callback=callback)
     model.save("ppo_robot_planner")
 
     df = pd.DataFrame(callback.rows)

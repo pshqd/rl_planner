@@ -1,5 +1,5 @@
 # python -c "..." или в отдельном файле explore_env.py
-from src.obstacle_env import ObstacleAvoidanceEnv
+from obstacle_env import ObstacleAvoidanceEnv
 import numpy as np
 
 env = ObstacleAvoidanceEnv(seed=42)
@@ -14,7 +14,7 @@ print(f"Первый obs: {obs.round(3)}")
 
 # несколько случайных шагов
 total_reward = 0
-for i in range(10):
+for i in range(100):
     action = env.action_space.sample()  # случайное действие
     obs, reward, terminated, truncated, info = env.step(action)
     total_reward += reward
